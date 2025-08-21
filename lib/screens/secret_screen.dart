@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'book_home_screen.dart';
 
 class SecretScreen extends StatefulWidget {
@@ -24,14 +25,54 @@ class _SecretScreenState extends State<SecretScreen> with TickerProviderStateMix
     super.dispose();
   }
 
-  void _openInstagram() {
+  void _openInstagram() async {
     // Instagram açma işlemi - platform bağımsız
-    // TODO: Instagram açma işlemi implementasyonu
+    const String instagramUrl = 'https://www.instagram.com';
+    final Uri uri = Uri.parse(instagramUrl);
+    
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        // Instagram uygulaması yoksa web'de aç
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+    } catch (e) {
+      // Hata durumunda kullanıcıya bilgi ver
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Instagram açılamadı. Lütfen tekrar deneyin.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
-  void _openWhatsApp() {
+  void _openWhatsApp() async {
     // WhatsApp açma işlemi - platform bağımsız
-    // TODO: WhatsApp açma işlemi implementasyonu
+    const String whatsappUrl = 'https://web.whatsapp.com';
+    final Uri uri = Uri.parse(whatsappUrl);
+    
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        // WhatsApp uygulaması yoksa web'de aç
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+    } catch (e) {
+      // Hata durumunda kullanıcıya bilgi ver
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('WhatsApp açılamadı. Lütfen tekrar deneyin.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildInstagramIframe() {

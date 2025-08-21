@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'dart:io';
 import 'privacy_policy_screen.dart';
 import 'license_screen.dart';
 import 'secret_screen.dart';
@@ -336,8 +339,206 @@ class _BookHomeScreenState extends State<BookHomeScreen> {
     );
   }
 
+  List<Map<String, dynamic>> _getFilteredBooks() {
+    return books.where((book) {
+      final matchesSearch = _searchQuery.isEmpty ||
+          book['title'].toLowerCase().contains(_searchQuery.toLowerCase()) ||
+          book['author'].toLowerCase().contains(_searchQuery.toLowerCase());
+      final matchesCategory = _selectedCategory == 'All' ||
+          book['genre'] == _selectedCategory;
+      return matchesSearch && matchesCategory;
+    }).toList();
+  }
+
+  Widget _buildIOSContent() {
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Container(
+            margin: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: CupertinoColors.systemGrey6.darkColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: CupertinoTextField(
+              placeholder: 'Kitap ara...',
+              placeholderStyle: const TextStyle(color: CupertinoColors.systemGrey),
+              style: const TextStyle(color: CupertinoColors.white),
+              decoration: BoxDecoration(
+                color: CupertinoColors.systemGrey5.darkColor,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              prefix: const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Icon(
+                  CupertinoIcons.search,
+                  color: CupertinoColors.systemGrey,
+                ),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value;
+                });
+                if (value == '1234') {
+                  Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (context) => const SecretScreen(),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+        ),
+        SliverGrid(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 0.7,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final book = _getFilteredBooks()[index];
+              return _buildIOSBookCard(book);
+            },
+            childCount: _getFilteredBooks().length,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIOSBookCard(Map<String, dynamic> book) {
+    return GestureDetector(
+      onTap: () => _openBookDetail(book),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: CupertinoColors.systemGrey6.darkColor,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 3,
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: book['color'].withOpacity(0.8),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
+                ),
+                child: const Icon(
+                  CupertinoIcons.book,
+                  color: CupertinoColors.white,
+                  size: 40,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      book['title'],
+                      style: const TextStyle(
+                        color: CupertinoColors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      book['author'],
+                      style: const TextStyle(
+                        color: CupertinoColors.systemGrey,
+                        fontSize: 10,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // iOS için CupertinoPageScaffold kullan
+    if (!kIsWeb && Platform.isIOS) {
+      return CupertinoPageScaffold(
+        backgroundColor: CupertinoColors.black,
+        navigationBar: CupertinoNavigationBar(
+          backgroundColor: CupertinoColors.black,
+          middle: const Column(
+            children: [
+              Text(
+                'Kitaplar',
+                style: TextStyle(
+                  color: CupertinoColors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                'Dijital Kütüphaneniz',
+                style: TextStyle(
+                  color: CupertinoColors.systemGrey,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CupertinoButton(
+                padding: EdgeInsets.zero,
+                onPressed: () {
+                  showCupertinoModalPopup(
+                    context: context,
+                    builder: (context) => CupertinoActionSheet(
+                      title: const Text('Arama'),
+                      message: const Text('Kitap ara'),
+                      actions: [
+                        CupertinoActionSheetAction(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('İptal'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                child: const Icon(
+                  CupertinoIcons.search,
+                  color: CupertinoColors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: _buildIOSContent(),
+        ),
+      );
+    }
+    
+    // Android ve Web için Scaffold kullan
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
